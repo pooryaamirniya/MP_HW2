@@ -76,7 +76,7 @@ class ClassSession {
 }
 
 class Course {
-  String id, semesterId, title, code, instructor, room;
+  String id, semesterId, title, code, instructor, group, room;
   int credits, colorValue;
   List<ClassSession> sessions;
   Course({
@@ -85,6 +85,7 @@ class Course {
     required this.title,
     this.code = '',
     this.instructor = '',
+    this.group = '',
     this.room = '',
     this.credits = 3,
     this.colorValue = 0xFF2563EB,
@@ -96,6 +97,7 @@ class Course {
     'title': title,
     'code': code,
     'instructor': instructor,
+    'group': group,
     'room': room,
     'credits': credits,
     'colorValue': colorValue,
@@ -107,6 +109,7 @@ class Course {
     title: _text(j, 'title'),
     code: _text(j, 'code'),
     instructor: _text(j, 'instructor'),
+    group: _text(j, 'group'),
     room: _text(j, 'room'),
     credits: _integer(j, 'credits', 3),
     colorValue: _integer(j, 'colorValue', 0xFF2563EB),

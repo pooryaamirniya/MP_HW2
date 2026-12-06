@@ -84,6 +84,7 @@ Future<void> showCourseEditor(BuildContext context, {Course? course}) async {
   final title = TextEditingController(text: course?.title);
   final code = TextEditingController(text: course?.code);
   final instructor = TextEditingController(text: course?.instructor);
+  final group = TextEditingController(text: course?.group);
   final room = TextEditingController(text: course?.room);
   var credits = course?.credits ?? 3;
   var color = course?.colorValue ?? 0xFF2563EB;
@@ -110,13 +111,14 @@ Future<void> showCourseEditor(BuildContext context, {Course? course}) async {
             _field(code, context.tr('کد درس', 'Course code')),
             _field(instructor, context.tr('استاد', 'Instructor')),
             _field(room, context.tr('کلاس', 'Room')),
+            _field(group, context.tr('گروه', 'Group')),
             DropdownButtonFormField<int>(
               initialValue: credits,
               decoration: InputDecoration(
                 labelText: context.tr('تعداد واحد', 'Credits'),
               ),
               items: [
-                for (int i = 1; i <= 6; i++)
+                for (int i = 0; i <= 6; i++)
                   DropdownMenuItem(value: i, child: Text(context.number(i))),
               ],
               onChanged: (v) => credits = v!,
@@ -174,7 +176,21 @@ Future<void> showCourseEditor(BuildContext context, {Course? course}) async {
                     children: [
                       Expanded(
                         child: Text(
-                          '${context.english ? ['Sat', 'Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri'][s.day] : persianDays[s.day]} • ${context.number(s.start)} – ${context.number(s.end)}\n${s.room}',
+                          context.details([
+                            context.english
+                                ? [
+                                    'Sat',
+                                    'Sun',
+                                    'Mon',
+                                    'Tue',
+                                    'Wed',
+                                    'Thu',
+                                    'Fri',
+                                  ][s.day]
+                                : persianDays[s.day],
+                            context.timeRange(s.start, s.end),
+                            s.room,
+                          ]),
                         ),
                       ),
                       IconButton(
@@ -211,6 +227,7 @@ Future<void> showCourseEditor(BuildContext context, {Course? course}) async {
                   title: title.text.trim(),
                   code: code.text.trim(),
                   instructor: instructor.text.trim(),
+                  group: group.text.trim(),
                   room: room.text.trim(),
                   credits: credits,
                   colorValue: color,
@@ -233,7 +250,10 @@ Future<void> showCourseEditor(BuildContext context, {Course? course}) async {
                                 'Fri',
                               ][own.day]
                             : persianDays[own.day];
-                        return '$day • $name: ${ctx.number(other.start)}–${ctx.number(other.end)}';
+                        return ctx.details([
+                          '$day • $name:',
+                          ctx.timeRange(other.start, other.end),
+                        ]);
                       })
                       .join('\n');
                   final confirmed = await confirmAction(
@@ -249,6 +269,7 @@ Future<void> showCourseEditor(BuildContext context, {Course? course}) async {
                   course.title = draft.title;
                   course.code = draft.code;
                   course.instructor = draft.instructor;
+                  course.group = draft.group;
                   course.room = draft.room;
                   course.credits = credits;
                   course.colorValue = color;
@@ -264,7 +285,7 @@ Future<void> showCourseEditor(BuildContext context, {Course? course}) async {
       ),
     ),
   );
-  for (final c in [title, code, instructor, room]) {
+  for (final c in [title, code, instructor, group, room]) {
     c.dispose();
   }
 }

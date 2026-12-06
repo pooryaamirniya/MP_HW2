@@ -7,9 +7,11 @@ import 'package:flutter_test/flutter_test.dart';
 void main() {
   test('reminders follow extensions, completion, event toggles and semester archive', () {
     final now = DateTime(2026, 12, 5, 10);
-    final store = CampusStore(storage: MemoryLocalStorage(), now: now)
+    final store = CampusStore(storage: MemoryLocalStorage())
       ..reminderMinutes = 30;
-    final assignment = store.assignments.first;
+    final assignment = store.assignments.first
+      ..deadline = now.add(const Duration(hours: 1))
+      ..extendedDeadline = now.add(const Duration(hours: 4));
     final event = CampusEvent(
       id: 'one-off',
       title: 'Local workshop',

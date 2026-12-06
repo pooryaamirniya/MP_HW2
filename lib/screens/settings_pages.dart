@@ -106,7 +106,10 @@ class ProfilePage extends StatelessWidget {
                         ),
                       ),
                       Text(
-                        '${store.major} • ${context.tr('معدل', 'GPA')} ${_number(context, store.gpa.toStringAsFixed(2))}',
+                        context.details([
+                          store.major,
+                          '${context.tr('معدل', 'GPA')}: ${context.gpaText}',
+                        ]),
                       ),
                       Text(
                         '${context.tr('شماره دانشجویی', 'Student ID')}: ${_number(context, store.studentId)}',
@@ -252,7 +255,7 @@ class ProfilePage extends StatelessWidget {
           ),
           const SizedBox(height: 20),
           Text(
-            context.tr('کمپس‌لایف • نسخه ۱.۱.۰', 'CampusLife • Version 1.1.0'),
+            context.tr('کمپس‌لایف • نسخه ۱.۲.۰', 'CampusLife • Version 1.2.0'),
             textAlign: TextAlign.center,
             style: Theme.of(context).textTheme.bodySmall,
           ),
@@ -266,7 +269,7 @@ class ProfilePage extends StatelessWidget {
     final store = context.store;
     final name = TextEditingController(text: store.profileName);
     final major = TextEditingController(text: store.major);
-    final gpa = TextEditingController(text: store.gpa.toStringAsFixed(2));
+    final gpa = TextEditingController(text: store.gpa?.toStringAsFixed(2));
     final form = GlobalKey<FormState>();
     final accepted = await showCampusDialog<bool>(
       context: context,
@@ -310,7 +313,9 @@ class ProfilePage extends StatelessWidget {
                     labelText: context.tr('معدل (۰ تا ۲۰)', 'GPA (0–20)'),
                   ),
                   validator: (v) {
-                    final value = double.tryParse(_asciiDigits(v ?? ''));
+                    final input = _asciiDigits(v ?? '');
+                    if (input.isEmpty) return null;
+                    final value = double.tryParse(input);
                     return value == null ||
                             !value.isFinite ||
                             value < 0 ||
@@ -345,7 +350,7 @@ class ProfilePage extends StatelessWidget {
     if (accepted == true) {
       store.profileName = name.text.trim();
       store.major = major.text.trim();
-      store.gpa = double.parse(_asciiDigits(gpa.text));
+      store.gpa = double.tryParse(_asciiDigits(gpa.text));
       await store.save();
     }
     name.dispose();
@@ -685,7 +690,7 @@ class SemesterPage extends StatelessWidget {
                           style: const TextStyle(fontWeight: FontWeight.bold),
                         ),
                         Text(
-                          '${context.tr('معدل', 'GPA')} ${_number(context, (semester.gpa ?? 0).toStringAsFixed(2))} • '
+                          '${context.tr('معدل', 'GPA')} ${semester.gpa == null ? '—' : context.decimal(semester.gpa!, 2)} • '
                           '${_number(context, semester.credits)} ${context.tr('واحد', 'credits')}',
                           style: Theme.of(context).textTheme.bodySmall,
                         ),
@@ -880,7 +885,7 @@ class _ArchivedSemesterPage extends StatelessWidget {
                 ),
                 const SizedBox(height: 8),
                 Text(
-                  '${context.tr('معدل', 'GPA')}: ${_number(context, (semester.gpa ?? 0).toStringAsFixed(2))} • '
+                  '${context.tr('معدل', 'GPA')}: ${semester.gpa == null ? '—' : context.decimal(semester.gpa!, 2)} • '
                   '${_number(context, semester.credits)} ${context.tr('واحد', 'credits')}',
                 ),
               ],
@@ -908,7 +913,10 @@ class _ArchivedSemesterPage extends StatelessWidget {
                   style: const TextStyle(fontWeight: FontWeight.bold),
                 ),
                 subtitle: Text(
-                  '${course.instructor} • ${_number(context, course.credits)} ${context.tr('واحد', 'credits')}',
+                  context.details([
+                    course.instructor,
+                    '${context.number(course.credits)} ${context.tr('واحد', 'credits')}',
+                  ]),
                 ),
                 childrenPadding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
                 expandedCrossAxisAlignment: CrossAxisAlignment.stretch,
@@ -956,7 +964,7 @@ class _ArchivedSemesterPage extends StatelessWidget {
                       leading: const Icon(Icons.quiz_outlined),
                       title: Text(exam.title),
                       subtitle: Text(
-                        '${_date(context, exam.date)} • ${exam.room}',
+                        context.details([_date(context, exam.date), exam.room]),
                       ),
                     ),
                 ],
@@ -975,7 +983,10 @@ class DataPage extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final store = context.store;
-    final size = utf8.encode(store.exportJson()).length;
+    final size = context.decimal(
+      utf8.encode(store.exportJson()).length / 1024,
+      1,
+    );
     return CampusPage(
       title: context.tr('مدیریت داده‌ها', 'Data management'),
       subtitle: context.tr('ذخیره‌سازی آفلاین', 'Offline storage'),
@@ -1024,10 +1035,24 @@ class DataPage extends StatelessWidget {
                   style: const TextStyle(fontWeight: FontWeight.bold),
                 ),
                 const SizedBox(height: 8),
-                Text(
-                  '${_number(context, (size / 1024).toStringAsFixed(1))} KB • '
-                  '${_number(context, store.courses.length)} ${context.tr('درس', 'courses')} • '
-                  '${_number(context, store.assignments.length)} ${context.tr('تمرین', 'assignments')}',
+                Wrap(
+                  spacing: 12,
+                  runSpacing: 4,
+                  children: [
+                    Text(context.tr('$size کیلوبایت', '$size KB')),
+                    Text(
+                      context.tr(
+                        '${context.number(store.courses.length)} درس',
+                        '${store.courses.length} courses',
+                      ),
+                    ),
+                    Text(
+                      context.tr(
+                        '${context.number(store.assignments.length)} تمرین',
+                        '${store.assignments.length} assignments',
+                      ),
+                    ),
+                  ],
                 ),
                 Text(
                   context.tr(
@@ -1372,7 +1397,7 @@ class _SearchPageState extends State<SearchPage> {
           _SearchResult(
             'course',
             course.title,
-            '${course.code} • ${course.instructor}',
+            context.details([context.number(course.code), course.instructor]),
             Color(course.colorValue),
             () => openPage(context, CourseDetailsPage(course: course)),
           ),
@@ -1385,7 +1410,11 @@ class _SearchPageState extends State<SearchPage> {
             _SearchResult(
               'course',
               course.title,
-              '${context.tr('جلسه', 'Class')} • ${session.start} — ${session.end} • ${session.room}',
+              context.details([
+                context.tr('جلسه', 'Class'),
+                context.timeRange(session.start, session.end),
+                session.room,
+              ]),
               Color(course.colorValue),
               () => openPage(context, CourseDetailsPage(course: course)),
             ),
@@ -1462,7 +1491,7 @@ class _SearchPageState extends State<SearchPage> {
           _SearchResult(
             'event',
             event.title,
-            '${_date(context, event.date)} • ${event.location}',
+            context.details([_date(context, event.date), event.location]),
             const Color(0xFF0D9488),
             () => openPage(context, EventDetailsPage(event: event)),
           ),
@@ -1644,7 +1673,7 @@ class NotificationsPage extends StatelessWidget {
       reminders.add(
         _Reminder(
           exam.title,
-          '${course.title} • ${exam.room}',
+          context.details([course.title, exam.room]),
           exam.date,
           Icons.quiz_outlined,
           const Color(0xFFDC2626),
@@ -1708,7 +1737,7 @@ class NotificationsPage extends StatelessWidget {
           reminders.add(
             _Reminder(
               context.tr('کلاس ${course.title}', '${course.title} class'),
-              '${session.room} • ${_time(context, next)}',
+              context.details([session.room, _time(context, next)]),
               next,
               Icons.school_outlined,
               Color(course.colorValue),

@@ -56,10 +56,7 @@ void main() {
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.resetPhysicalSize);
     addTearDown(tester.view.resetDevicePixelRatio);
-    final store = CampusStore(
-      storage: MemoryLocalStorage(),
-      now: DateTime(2026, 11, 9),
-    )..onboarded = true;
+    final store = CampusStore(storage: MemoryLocalStorage())..onboarded = true;
     final boundaryKey = GlobalKey();
     await tester.pumpWidget(
       RepaintBoundary(
@@ -96,12 +93,13 @@ void main() {
     await capture('home');
     await tab('دروس');
     await capture('courses');
-    await tester.tap(
-      find.descendant(
-        of: find.byType(CourseTile),
-        matching: find.text('ساختمان داده‌ها'),
-      ),
+    await tester.enterText(find.byType(TextField).first, 'برنامه‌سازی موبایل');
+    await tester.pumpAndSettle();
+    final mobileCourse = find.descendant(
+      of: find.byType(CourseTile),
+      matching: find.text('برنامه‌سازی موبایل'),
     );
+    await tester.tap(mobileCourse);
     await tester.pumpAndSettle();
     await tester.tap(find.text('تمرین‌ها'));
     await tester.pumpAndSettle();
@@ -113,13 +111,13 @@ void main() {
     await tester.pumpAndSettle();
     await capture('timetable');
     await tab('تقویم');
-    final mondayLabel = dateLabel(DateTime(2026, 11, 9));
-    final monday = find.byWidgetPredicate(
+    final todayLabel = dateLabel(DateTime.now());
+    final today = find.byWidgetPredicate(
       (widget) =>
           widget is Semantics &&
-          widget.properties.label?.startsWith('$mondayLabel,') == true,
+          widget.properties.label?.startsWith('$todayLabel، امروز,') == true,
     );
-    await tester.tap(monday);
+    await tester.tap(today);
     await tester.pumpAndSettle();
     await capture('calendar');
     await tab('پروفایل');

@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 
 import 'local_storage.dart';
 import 'models.dart';
+import 'term_1405.dart';
 
 int _idSequence = 0;
 String newId() => '${DateTime.now().microsecondsSinceEpoch}-${_idSequence++}';
@@ -19,10 +20,11 @@ class CampusStore extends ChangeNotifier {
   List<Exam> exams = [];
   List<CampusEvent> events = [];
   List<Semester> semesters = [];
-  String profileName = 'حسین احمدی';
+  static const _studentName = 'پوریا امیرنیا';
+  String profileName = _studentName;
   final String studentId = '401170518';
-  String major = 'مهندسی کامپیوتر';
-  double gpa = 18.45;
+  String major = '';
+  double? gpa;
   ThemeMode themeMode = ThemeMode.light;
   bool onboarded = false, pinEnabled = false, biometricEnabled = false;
   bool deviceRemindersEnabled = false;
@@ -30,9 +32,9 @@ class CampusStore extends ChangeNotifier {
   String pin = '', language = 'fa';
   String? lastError;
 
-  CampusStore({LocalStorage? storage, DateTime? now})
+  CampusStore({LocalStorage? storage})
     : _storage = storage ?? createLocalStorage() {
-    _seed(now ?? DateTime.now());
+    _seed();
   }
 
   Semester? get activeSemester {
@@ -50,6 +52,7 @@ class CampusStore extends ChangeNotifier {
       final raw = await _storage.read();
       if (raw != null) {
         _apply(_decode(raw));
+        if (_upgradeInitialTerm()) await save();
       } else {
         await save();
       }
@@ -110,6 +113,7 @@ class CampusStore extends ChangeNotifier {
     final decoded = _decode(raw);
     final previous = _decode(exportJson());
     _apply(decoded);
+    _upgradeInitialTerm();
     // Permission and biometric enrollment belong to this device.
     deviceRemindersEnabled = previous.deviceRemindersEnabled;
     biometricEnabled = false;
@@ -123,10 +127,10 @@ class CampusStore extends ChangeNotifier {
   }
 
   Future<void> reset() async {
-    _seed(DateTime.now());
-    profileName = 'حسین احمدی';
-    major = 'مهندسی کامپیوتر';
-    gpa = 18.45;
+    _seed();
+    profileName = _studentName;
+    major = '';
+    gpa = null;
     themeMode = ThemeMode.light;
     onboarded = false;
     pinEnabled = false;
@@ -173,255 +177,42 @@ class CampusStore extends ChangeNotifier {
     language = snapshot.language;
   }
 
-  void _seed(DateTime now) {
-    final today = DateTime(now.year, now.month, now.day);
-    DateTime due(int offset, [int hour = 23, int minute = 59]) =>
-        today.add(Duration(days: offset, hours: hour, minutes: minute));
-    semesters = [
-      Semester(
-        id: 'fall-1405',
-        title: 'نیم‌سال اول ۱۴۰۵',
-        start: DateTime(2026, 9, 23),
-        end: DateTime(2027, 1, 20),
-        credits: 18,
-      ),
-      Semester(
-        id: 'spring-1404',
-        title: 'نیم‌سال دوم ۱۴۰۴',
-        start: DateTime(2026, 2, 1),
-        end: DateTime(2026, 6, 30),
-        archived: true,
-        gpa: 18.2,
-        credits: 20,
-      ),
-      Semester(
-        id: 'fall-1404',
-        title: 'نیم‌سال اول ۱۴۰۴',
-        start: DateTime(2025, 9, 23),
-        end: DateTime(2026, 1, 20),
-        archived: true,
-        gpa: 17.9,
-        credits: 17,
-      ),
-    ];
-    ClassSession session(
-      String id,
-      int day,
-      String start,
-      String end,
-      String room,
-    ) => ClassSession(id: id, day: day, start: start, end: end, room: room);
-    courses = [
-      Course(
-        id: 'ds',
-        semesterId: 'fall-1405',
-        title: 'ساختمان داده‌ها',
-        code: 'CE204',
-        instructor: 'دکتر محمدی',
-        room: 'کلاس ۱۰۲',
-        credits: 3,
-        colorValue: 0xFF2563EB,
-        sessions: [
-          session('ds-sat', 0, '08:00', '10:00', 'کلاس ۱۰۲'),
-          session('ds-mon', 2, '08:00', '10:00', 'کلاس ۱۰۲'),
-        ],
-      ),
-      Course(
-        id: 'os',
-        semesterId: 'fall-1405',
-        title: 'سیستم‌های عامل',
-        code: 'CE340',
-        instructor: 'دکتر حسینی',
-        room: 'کلاس ۲۰۴',
-        credits: 3,
-        colorValue: 0xFF0D9488,
-        sessions: [
-          session('os-mon', 2, '13:30', '15:30', 'کلاس ۲۰۴'),
-          session('os-wed', 4, '13:30', '15:30', 'کلاس ۲۰۴'),
-        ],
-      ),
-      Course(
-        id: 'db',
-        semesterId: 'fall-1405',
-        title: 'پایگاه داده‌ها',
-        code: 'CE384',
-        instructor: 'دکتر کریمی',
-        room: 'کلاس ۳۰۱',
-        credits: 4,
-        colorValue: 0xFF7C3AED,
-        sessions: [
-          session('db-sun', 1, '10:00', '12:00', 'کلاس ۳۰۱'),
-          session('db-tue', 3, '10:00', '12:00', 'کلاس ۳۰۱'),
-        ],
-      ),
-      Course(
-        id: 'net',
-        semesterId: 'fall-1405',
-        title: 'شبکه‌های کامپیوتری',
-        code: 'CE443',
-        instructor: 'مهندس اکبری',
-        room: 'آزمایشگاه شبکه',
-        credits: 4,
-        colorValue: 0xFFF59E0B,
-        sessions: [session('net-tue', 3, '14:00', '16:00', 'آزمایشگاه شبکه')],
-      ),
-      Course(
-        id: 'mobile',
-        semesterId: 'fall-1405',
-        title: 'برنامه‌سازی موبایل',
-        code: 'CE408',
-        instructor: 'دکتر رضایی',
-        room: 'کلاس ۲۰۱',
-        credits: 4,
-        colorValue: 0xFFEC4899,
-        sessions: [
-          session('mobile-sat', 0, '10:30', '12:30', 'کلاس ۲۰۱'),
-          session('mobile-wed', 4, '10:30', '12:30', 'کلاس ۲۰۱'),
-        ],
-      ),
-    ];
-    assignments = [
-      Assignment(
-        id: 'avl',
-        courseId: 'ds',
-        title: 'تمرین ۳: درخت جستجو و AVL',
-        description: 'پیاده‌سازی درخت جستجوی دودویی، پیمایش درخت و چرخش‌های متعادل‌سازی AVL.',
-        deadline: due(0),
-        extendedDeadline: due(3),
-        extensionReason: 'تمدید اعلام‌شده توسط استاد',
-        checklist: [
-          TaskItem(id: 'avl-1', title: 'سوال ۱: درج و حذف در BST', done: true),
-          TaskItem(id: 'avl-2', title: 'سوال ۲: پیمایش درخت', done: true),
-          TaskItem(id: 'avl-3', title: 'سوال ۳: چرخش‌های AVL'),
-        ],
-      ),
-      Assignment(
-        id: 'threads',
-        courseId: 'os',
-        title: 'تمرین ۲: هم‌روندی و نخ‌ها',
-        deadline: due(5),
-        description: 'حل مسائل همگام‌سازی و پیاده‌سازی قفل و سمافور.',
-        checklist: [
-          TaskItem(id: 'thread-1', title: 'پیاده‌سازی تولیدکننده و مصرف‌کننده'),
-          TaskItem(id: 'thread-2', title: 'تحلیل بن‌بست'),
-        ],
-      ),
-      Assignment(
-        id: 'flutter-ui',
-        courseId: 'mobile',
-        title: 'تمرین ۲: رابط کاربری CampusLife',
-        deadline: due(13),
-        description: 'پیاده‌سازی صفحات اپلیکیشن مطابق طراحی Figcraft.',
-        checklist: [
-          TaskItem(
-            id: 'ui-1',
-            title: 'صفحات اصلی و مسیرهای پیمایش',
-            done: true,
-          ),
-          TaskItem(id: 'ui-2', title: 'فرم‌ها و ذخیره‌سازی محلی'),
-          TaskItem(id: 'ui-3', title: 'آزمایش و خروجی APK'),
-        ],
-      ),
-    ];
-    projects = [
-      Project(
-        id: 'db-project',
-        courseId: 'db',
-        title: 'پروژه مدیریت کتابخانه',
-        description: 'طراحی و پیاده‌سازی پایگاه داده یک کتابخانه دانشگاهی.',
-        phases: [
-          ProjectPhase(
-            id: 'db-phase1',
-            title: 'فاز ۱: تحلیل و مدل‌سازی',
-            deadline: due(-5),
-            completed: true,
-            tasks: [
-              TaskItem(id: 'db-task1', title: 'طراحی نمودار ER', done: true),
-              TaskItem(id: 'db-task2', title: 'تعریف موجودیت‌ها', done: true),
-            ],
-          ),
-          ProjectPhase(
-            id: 'db-phase2',
-            title: 'فاز ۲: پیاده‌سازی',
-            deadline: due(7),
-            tasks: [
-              TaskItem(id: 'db-task3', title: 'ساخت جدول‌ها', done: true),
-              TaskItem(id: 'db-task4', title: 'نوشتن پرس‌وجوها'),
-              TaskItem(id: 'db-task5', title: 'آزمون پایگاه داده'),
-            ],
-          ),
-        ],
-      ),
-      Project(
-        id: 'ds-project',
-        courseId: 'ds',
-        title: 'پروژه موتور جستجوی کوچک',
-        description: 'ساخت نمایه و جستجوی سریع با ساختمان داده مناسب.',
-        phases: [
-          ProjectPhase(
-            id: 'ds-phase1',
-            title: 'فاز ۱: معماری پایه',
-            deadline: due(10),
-            tasks: [
-              TaskItem(id: 'ds-task1', title: 'انتخاب ساختمان داده'),
-              TaskItem(id: 'ds-task2', title: 'طراحی واسط جستجو'),
-            ],
-          ),
-        ],
-      ),
-    ];
-    exams = [
-      Exam(
-        id: 'os-mid',
-        courseId: 'os',
-        title: 'میان‌ترم سیستم‌های عامل',
-        type: 'میان‌ترم',
-        date: due(5, 9, 0),
-        room: 'تالار ۲',
-        seat: '۲۴',
-        topics: 'فرایندها، زمان‌بندی، هم‌روندی و مدیریت حافظه',
-        preparation: .4,
-      ),
-      Exam(
-        id: 'ds-quiz',
-        courseId: 'ds',
-        title: 'کوییز درخت‌ها',
-        type: 'کوییز',
-        date: due(2, 8, 0),
-        room: 'کلاس ۱۰۲',
-        topics: 'درخت جستجو و AVL',
-        preparation: .65,
-      ),
-      Exam(
-        id: 'net-final',
-        courseId: 'net',
-        title: 'پایان‌ترم شبکه‌های کامپیوتری',
-        type: 'پایان‌ترم',
-        date: due(45, 14, 0),
-        room: 'تالار ۱',
-        topics: 'لایه‌های شبکه، مسیریابی و پروتکل TCP',
-      ),
-    ];
-    events = [
-      CampusEvent(
-        id: 'workshop',
-        title: 'کارگاه Flutter',
-        category: 'کارگاه',
-        date: due(1, 16, 0),
-        location: 'سالن جابر',
-        description:
-            'کارگاه کاربردی طراحی رابط کاربری با Flutter، انجمن علمی دانشکده.',
-        reminder: true,
-      ),
-      CampusEvent(
-        id: 'study',
-        title: 'جلسه گروهی پروژه پایگاه داده',
-        category: 'علمی',
-        date: due(3, 12, 30),
-        location: 'کتابخانه مرکزی',
-        reminder: true,
-      ),
-    ];
+  void _seed() {
+    courses = initialCourses();
+    semesters = [initialSemester(courses)];
+    assignments = [initialAssignment()];
+    exams = initialExams();
+    projects = [];
+    events = [];
+  }
+
+  bool _upgradeInitialTerm() {
+    final previous = activeSemester;
+    if (previous == null ||
+        previous.id != 'fall-1405' ||
+        semesters.any((semester) => semester.id == initialTermId)) {
+      return false;
+    }
+
+    // Archive the earlier dataset with its original IDs and all local edits.
+    previous
+      ..title = '${previous.title} (نسخهٔ قبلی)'
+      ..archived = true
+      ..credits = courses
+          .where((course) => course.semesterId == previous.id)
+          .fold(0, (total, course) => total + course.credits);
+    final registeredCourses = initialCourses();
+    semesters.add(initialSemester(registeredCourses));
+    courses.addAll(registeredCourses);
+    assignments.add(initialAssignment());
+    exams.addAll(initialExams());
+
+    if (profileName == 'حسین احمدی') {
+      profileName = _studentName;
+      if (major == 'مهندسی کامپیوتر') major = '';
+      if (gpa == 18.45) gpa = null;
+    }
+    return true;
   }
 }
 
@@ -433,7 +224,7 @@ class _Snapshot {
   late final List<CampusEvent> events;
   late final List<Semester> semesters;
   late final String profileName, major, pin, language;
-  late final double gpa;
+  late final double? gpa;
   late final ThemeMode themeMode;
   late final bool onboarded, pinEnabled, biometricEnabled;
   late final bool deviceRemindersEnabled;
@@ -467,10 +258,12 @@ class _Snapshot {
     profileName = _string(profile, 'name');
     major = _string(profile, 'major');
     final grade = profile['gpa'];
-    if (grade is! num || !grade.isFinite || grade < 0 || grade > 20) {
+    if (!profile.containsKey('gpa') ||
+        (grade != null &&
+            (grade is! num || !grade.isFinite || grade < 0 || grade > 20))) {
       throw const FormatException('Invalid GPA');
     }
-    gpa = grade.toDouble();
+    gpa = (grade as num?)?.toDouble();
     language = _string(settings, 'language');
     if (!['fa', 'en'].contains(language)) {
       throw const FormatException('Invalid language');
@@ -541,7 +334,7 @@ class _Snapshot {
     for (final course in courses) {
       if (!semesterIds.contains(course.semesterId) ||
           course.title.trim().isEmpty ||
-          course.credits < 1 ||
+          course.credits < 0 ||
           course.credits > 6 ||
           course.colorValue < 0 ||
           course.colorValue > 0xFFFFFFFF) {

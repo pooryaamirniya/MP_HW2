@@ -7,6 +7,7 @@ import 'package:campus_life/data/local_storage.dart';
 import 'package:campus_life/data/models.dart';
 import 'package:campus_life/screens/course_pages.dart';
 import 'package:campus_life/screens/planning_pages.dart';
+import 'package:campus_life/screens/settings_pages.dart';
 import 'package:campus_life/ui/components.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -55,6 +56,28 @@ void main() {
     );
   }
 
+  testWidgets('Persian storage metrics stay in right-to-left reading order', (
+    tester,
+  ) async {
+    await _start(tester, _store(), size: const Size(320, 700));
+    await _open(tester, const DataPage());
+    final size = find.textContaining(RegExp(r'[۰-۹]+٫[۰-۹] کیلوبایت'));
+    final courses = find.text('۷ درس');
+    final assignments = find.text('۱ تمرین');
+    expect(size, findsOneWidget);
+    expect(
+      tester.getTopRight(size).dx,
+      greaterThan(tester.getTopRight(courses).dx),
+    );
+    expect(
+      tester.getTopRight(courses).dx,
+      greaterThan(tester.getTopRight(assignments).dx),
+    );
+    expect(find.textContaining(' KB'), findsNothing);
+    expect(tester.takeException(), isNull);
+    await _dispose(tester);
+  });
+
   testWidgets('time entry accepts Persian and Arabic-Indic digits', (
     tester,
   ) async {
@@ -75,6 +98,9 @@ void main() {
     'overlapping class warns before saving and requires confirmation',
     (tester) async {
       final store = _store();
+      store.activeCourses.first.sessions.add(
+        ClassSession(id: 'test-conflict', day: 0, start: '08:00', end: '10:00'),
+      );
       await _start(tester, store);
       await _tap(tester, find.text('دروس').last);
       await _tap(tester, find.byTooltip('افزودن درس'));
@@ -83,13 +109,13 @@ void main() {
       await _tap(tester, find.text('ثبت'));
       await _tap(tester, find.text('ذخیره درس'));
       expect(find.text('تداخل ساعت کلاس‌ها'), findsOneWidget);
-      expect(find.textContaining('ساختمان داده‌ها:'), findsOneWidget);
-      expect(store.activeCourses.length, 5);
+      expect(find.textContaining('کارگاه عمومی:'), findsOneWidget);
+      expect(store.activeCourses.length, 7);
       await _tap(tester, find.text('انصراف').last);
-      expect(store.activeCourses.length, 5);
+      expect(store.activeCourses.length, 7);
       await _tap(tester, find.text('ذخیره درس'));
       await _tap(tester, find.text('تأیید'));
-      expect(store.activeCourses.length, 6);
+      expect(store.activeCourses.length, 8);
       expect(tester.takeException(), isNull);
     },
   );
@@ -111,7 +137,7 @@ void main() {
       await tester.enterText(find.byType(TextFormField).at(1), 'TEST123');
       await tester.enterText(find.byType(TextFormField).at(2), 'استاد نمونه');
       await _tap(tester, find.text('ذخیره درس'));
-      expect(store.activeCourses.length, 6);
+      expect(store.activeCourses.length, 8);
       final created = store.activeCourses.last;
       expect(created.code, 'TEST123');
       await tester.enterText(find.byType(TextField).first, created.title);
@@ -160,7 +186,12 @@ void main() {
       final assignment = store.assignments.first;
       await _open(
         tester,
-        CourseDetailsPage(course: store.courses.first, initialTab: 1),
+        CourseDetailsPage(
+          course: store.courses.firstWhere(
+            (course) => course.id == assignment.courseId,
+          ),
+          initialTab: 1,
+        ),
       );
       await _tap(tester, find.text(assignment.checklist.last.title));
       expect(assignment.progress, 1);
@@ -190,7 +221,12 @@ void main() {
       final oldExtension = assignment.extendedDeadline!;
       await _open(
         tester,
-        CourseDetailsPage(course: store.courses.first, initialTab: 1),
+        CourseDetailsPage(
+          course: store.courses.firstWhere(
+            (course) => course.id == assignment.courseId,
+          ),
+          initialTab: 1,
+        ),
       );
       await _tap(tester, find.text('تمدید مهلت'));
       await tester.enterText(
@@ -298,7 +334,12 @@ void main() {
       await _start(tester, store, size: const Size(320, 700));
       await _open(
         tester,
-        CourseDetailsPage(course: store.courses.first, initialTab: 1),
+        CourseDetailsPage(
+          course: store.courses.firstWhere(
+            (course) => course.id == assignment.courseId,
+          ),
+          initialTab: 1,
+        ),
       );
       await _tap(tester, find.byTooltip('گزینه‌های تمرین'));
       await _tap(tester, find.text('ویرایش'));
@@ -353,8 +394,38 @@ void main() {
   );
 }
 
-CampusStore _store({LocalStorage? storage}) =>
-    CampusStore(storage: storage ?? MemoryLocalStorage())..onboarded = true;
+CampusStore _store({LocalStorage? storage}) {
+  final store = CampusStore(storage: storage ?? MemoryLocalStorage())
+    ..onboarded = true;
+  final assignment = store.assignments.first;
+  assignment.deadline = DateTime.now().add(const Duration(days: 3));
+  assignment.extendedDeadline = assignment.deadline.add(
+    const Duration(days: 2),
+  );
+  for (final item in assignment.checklist.take(2)) {
+    item.done = true;
+  }
+  store.exams.first.preparation = .4;
+  store.projects.add(
+    Project(
+      id: 'test-project',
+      courseId: assignment.courseId,
+      title: 'پروژهٔ آزمایشی',
+      phases: [
+        ProjectPhase(
+          id: 'test-phase',
+          title: 'فاز نخست',
+          deadline: assignment.deadline,
+          tasks: [
+            TaskItem(id: 'test-task-1', title: 'وظیفهٔ اول'),
+            TaskItem(id: 'test-task-2', title: 'وظیفهٔ دوم'),
+          ],
+        ),
+      ],
+    ),
+  );
+  return store;
+}
 
 Future<void> _start(
   WidgetTester tester,

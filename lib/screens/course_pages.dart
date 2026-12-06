@@ -151,7 +151,7 @@ class CourseTile extends StatelessWidget {
                   ),
                   const SizedBox(height: 2),
                   Text(
-                    '${course.instructor}${days.isEmpty ? '' : ' • $days'}',
+                    context.details([course.instructor, days]),
                     style: Theme.of(context).textTheme.bodySmall,
                   ),
                   Text(
@@ -214,7 +214,12 @@ class _CourseDetailsPageState extends State<CourseDetailsPage> {
     return CampusPage(
       back: true,
       title: c.title,
-      subtitle: '${c.code} • ${c.instructor}',
+      subtitle: context.details([
+        context.number(c.code),
+        if (c.group.isNotEmpty)
+          '${context.tr('گروه', 'Group')} ${context.number(c.group)}',
+        c.instructor,
+      ]),
       actions: [
         if (!archived)
           PopupMenuButton<String>(
@@ -318,7 +323,8 @@ class _CourseDetailsPageState extends State<CourseDetailsPage> {
                   ),
                   const SizedBox(height: 10),
                   Text('${context.tr('استاد', 'Instructor')}: ${c.instructor}'),
-                  Text('${context.tr('کلاس', 'Room')}: ${c.room}'),
+                  if (c.room.isNotEmpty)
+                    Text('${context.tr('کلاس', 'Room')}: ${c.room}'),
                   Text(
                     '${context.tr('واحد', 'Credits')}: ${context.number(c.credits)}',
                   ),
@@ -326,7 +332,21 @@ class _CourseDetailsPageState extends State<CourseDetailsPage> {
                     Padding(
                       padding: const EdgeInsets.only(top: 6),
                       child: Text(
-                        '${context.english ? ['Sat', 'Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri'][s.day] : persianDays[s.day]} • ${context.number(s.start)} – ${context.number(s.end)} • ${s.room}',
+                        context.details([
+                          context.english
+                              ? [
+                                  'Sat',
+                                  'Sun',
+                                  'Mon',
+                                  'Tue',
+                                  'Wed',
+                                  'Thu',
+                                  'Fri',
+                                ][s.day]
+                              : persianDays[s.day],
+                          context.timeRange(s.start, s.end),
+                          s.room,
+                        ]),
                       ),
                     ),
                 ],
@@ -922,10 +942,15 @@ class ExamCard extends StatelessWidget {
           Text(
             '${context.dateText(e.date)} • ${context.english ? TimeOfDay.fromDateTime(e.date).format(context) : timeLabel(e.date)}',
           ),
-          Text(
-            '${e.room}${e.seat.isEmpty ? '' : ' • ${context.tr('صندلی', 'Seat')} ${context.number(e.seat)}'}',
-            style: Theme.of(context).textTheme.bodySmall,
-          ),
+          if (e.room.isNotEmpty || e.seat.isNotEmpty)
+            Text(
+              context.details([
+                e.room,
+                if (e.seat.isNotEmpty)
+                  '${context.tr('صندلی', 'Seat')} ${context.number(e.seat)}',
+              ]),
+              style: Theme.of(context).textTheme.bodySmall,
+            ),
           if (e.topics.isNotEmpty) ...[
             const SizedBox(height: 12),
             Text(
@@ -1035,7 +1060,7 @@ class DashboardPage extends StatelessWidget {
                 ),
                 (
                   context.tr('معدل کل', 'Overall GPA'),
-                  context.number(store.gpa.toStringAsFixed(2)),
+                  store.gpa == null ? '—' : context.gpaText,
                   Theme.of(context).colorScheme.primary,
                   4,
                 ),
@@ -1118,7 +1143,7 @@ class DashboardPage extends StatelessWidget {
                           style: const TextStyle(fontWeight: FontWeight.bold),
                         ),
                         Text(
-                          '${pair.$2.room} • ${pair.$1.instructor}',
+                          context.details([pair.$2.room, pair.$1.instructor]),
                           style: Theme.of(context).textTheme.bodySmall,
                         ),
                         Text(
@@ -1198,7 +1223,10 @@ class DashboardPage extends StatelessWidget {
                           ),
                         ),
                         Text(
-                          '${context.dateText(exams.first.date)} • ${exams.first.room}',
+                          context.details([
+                            context.dateText(exams.first.date),
+                            exams.first.room,
+                          ]),
                           style: Theme.of(context).textTheme.bodySmall,
                         ),
                       ],
@@ -1236,7 +1264,10 @@ class DashboardPage extends StatelessWidget {
                           style: Theme.of(context).textTheme.titleSmall,
                         ),
                         Text(
-                          '${context.dateText(nextEvent.date)} • ${nextEvent.location}',
+                          context.details([
+                            context.dateText(nextEvent.date),
+                            nextEvent.location,
+                          ]),
                           style: Theme.of(context).textTheme.bodySmall,
                         ),
                       ],

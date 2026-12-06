@@ -16,6 +16,24 @@ extension CampusContext on BuildContext {
   String tr(String persian, String englishText) =>
       english ? englishText : persian;
   String number(Object value) => english ? '$value' : fa(value);
+  String decimal(num value, int digits) {
+    final formatted = value.toStringAsFixed(digits);
+    return english ? formatted : fa(formatted).replaceAll('.', '٫');
+  }
+
+  String get gpaText {
+    final value = store.gpa;
+    return value == null ? tr('ثبت نشده', 'Not set') : decimal(value, 2);
+  }
+
+  String timeRange(String start, String end) =>
+      tr('از ${number(start)} تا ${number(end)}', '$start – $end');
+
+  String details(Iterable<String> parts) => parts
+      .where((part) => part.isNotEmpty)
+      .map((part) => '\u2068$part\u2069')
+      .join(' • ');
+
   String dateText(DateTime date) =>
       english ? '${date.year}/${date.month}/${date.day}' : dateLabel(date);
 }
