@@ -62,8 +62,8 @@ void main() {
     await _start(tester, _store(), size: const Size(320, 700));
     await _open(tester, const DataPage());
     final size = find.textContaining(RegExp(r'[۰-۹]+٫[۰-۹] کیلوبایت'));
-    final courses = find.text('۷ درس');
-    final assignments = find.text('۱ تمرین');
+    final courses = find.text('۵ درس');
+    final assignments = find.text('۳ تمرین');
     expect(size, findsOneWidget);
     expect(
       tester.getTopRight(size).dx,
@@ -98,9 +98,6 @@ void main() {
     'overlapping class warns before saving and requires confirmation',
     (tester) async {
       final store = _store();
-      store.activeCourses.first.sessions.add(
-        ClassSession(id: 'test-conflict', day: 0, start: '08:00', end: '10:00'),
-      );
       await _start(tester, store);
       await _tap(tester, find.text('دروس').last);
       await _tap(tester, find.byTooltip('افزودن درس'));
@@ -109,13 +106,13 @@ void main() {
       await _tap(tester, find.text('ثبت'));
       await _tap(tester, find.text('ذخیره درس'));
       expect(find.text('تداخل ساعت کلاس‌ها'), findsOneWidget);
-      expect(find.textContaining('کارگاه عمومی:'), findsOneWidget);
-      expect(store.activeCourses.length, 7);
+      expect(find.textContaining('ساختمان داده‌ها:'), findsOneWidget);
+      expect(store.activeCourses.length, 5);
       await _tap(tester, find.text('انصراف').last);
-      expect(store.activeCourses.length, 7);
+      expect(store.activeCourses.length, 5);
       await _tap(tester, find.text('ذخیره درس'));
       await _tap(tester, find.text('تأیید'));
-      expect(store.activeCourses.length, 8);
+      expect(store.activeCourses.length, 6);
       expect(tester.takeException(), isNull);
     },
   );
@@ -137,7 +134,7 @@ void main() {
       await tester.enterText(find.byType(TextFormField).at(1), 'TEST123');
       await tester.enterText(find.byType(TextFormField).at(2), 'استاد نمونه');
       await _tap(tester, find.text('ذخیره درس'));
-      expect(store.activeCourses.length, 8);
+      expect(store.activeCourses.length, 6);
       final created = store.activeCourses.last;
       expect(created.code, 'TEST123');
       await tester.enterText(find.byType(TextField).first, created.title);

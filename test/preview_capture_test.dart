@@ -93,13 +93,13 @@ void main() {
     await capture('home');
     await tab('دروس');
     await capture('courses');
-    await tester.enterText(find.byType(TextField).first, 'برنامه‌سازی موبایل');
+    await tester.enterText(find.byType(TextField).first, 'ساختمان داده‌ها');
     await tester.pumpAndSettle();
-    final mobileCourse = find.descendant(
+    final structuresCourse = find.descendant(
       of: find.byType(CourseTile),
-      matching: find.text('برنامه‌سازی موبایل'),
+      matching: find.text('ساختمان داده‌ها'),
     );
-    await tester.tap(mobileCourse);
+    await tester.tap(structuresCourse);
     await tester.pumpAndSettle();
     await tester.tap(find.text('تمرین‌ها'));
     await tester.pumpAndSettle();

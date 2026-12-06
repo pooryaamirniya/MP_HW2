@@ -8,57 +8,87 @@ import 'package:campus_life/data/models.dart';
 import 'package:campus_life/core/persian_date.dart';
 
 void main() {
-  test('registered zero-credit course and its exam survive backup', () async {
+  test('initial data follows the reference screens', () {
+    final store = CampusStore(storage: MemoryLocalStorage());
+    expect(store.profileName, 'پوریا امیرنیا');
+    expect(store.gpa, 18.45);
+    expect(store.activeCourses.map((course) => course.title), [
+      'ساختمان داده‌ها',
+      'سیستم‌های عامل',
+      'پایگاه داده‌ها',
+      'شبکه‌های کامپیوتری',
+      'طراحی وب',
+    ]);
+    expect(store.activeCourses.fold(0, (total, c) => total + c.credits), 18);
+    final avl = store.assignments.first;
+    expect(avl.progress, closeTo(2 / 3, .001));
+    final due = JalaliDate.fromGregorian(avl.deadline);
+    final extended = JalaliDate.fromGregorian(avl.extendedDeadline!);
+    expect((due.year, due.month, due.day, extended.day), (1405, 8, 22, 25));
+  });
+
+  test('zero-credit elective and group survive backup', () async {
     final seed = CampusStore(storage: MemoryLocalStorage());
+    seed.courses.add(
+      Course(
+        id: 'zero-credit-test',
+        semesterId: seed.activeSemester!.id,
+        title: 'درس اختیاری',
+        group: '2',
+        credits: 0,
+      ),
+    );
     final restored = CampusStore(storage: MemoryLocalStorage());
     await restored.importJson(seed.exportJson());
-    final course = restored.activeCourses.singleWhere((c) => c.code == '37514');
-    final exam = restored.exams.singleWhere((e) => e.courseId == course.id);
-    final date = JalaliDate.fromGregorian(exam.date);
+    final course = restored.activeCourses.singleWhere(
+      (c) => c.id == 'zero-credit-test',
+    );
     expect(course.group, '2');
     expect(course.credits, 0);
-    expect(course.sessions, isEmpty);
-    expect(
-      (date.year, date.month, date.day, exam.date.hour),
-      (1405, 10, 26, 13),
-    );
-    expect(restored.gpa, isNull);
   });
 
-  test('legacy term upgrades once and retains edited local records', () async {
-    final disk = MemoryLocalStorage();
-    final seed = CampusStore(storage: disk);
-    final legacy = jsonDecode(seed.exportJson()) as Map<String, dynamic>;
-    legacy['profile']['name'] = 'حسین احمدی';
-    legacy['profile']['gpa'] = 18.45;
-    legacy['semesters'].single['id'] = 'fall-1405';
-    legacy['courses'] = [
-      {
-        'id': 'ds',
-        'semesterId': 'fall-1405',
-        'title': 'درس ویرایش‌شده در نسخهٔ قبلی',
-        'credits': 3,
+  for (final termId in ['fall-1405', 'fall-1405-registered']) {
+    test(
+      'upgrading $termId keeps local edits and prepares the reference term once',
+      () async {
+        final disk = MemoryLocalStorage();
+        final seed = CampusStore(storage: disk);
+        final legacy = jsonDecode(seed.exportJson()) as Map<String, dynamic>;
+        legacy['profile']['name'] = 'حسین احمدی';
+        legacy['profile']['gpa'] = null;
+        legacy['semesters'].first['id'] = termId;
+        legacy['courses'] = [
+          {
+            'id': 'previous-course',
+            'semesterId': termId,
+            'title': 'درس ویرایش‌شده در نسخهٔ قبلی',
+            'credits': 3,
+          },
+        ];
+        legacy['assignments'] = [];
+        legacy['exams'] = [];
+        legacy['projects'] = [];
+        disk.value = jsonEncode(legacy);
+
+        await seed.load();
+        expect(seed.lastError, isNull);
+        expect(seed.profileName, 'پوریا امیرنیا');
+        expect(seed.gpa, 18.45);
+        expect(seed.activeCourses.length, 5);
+        expect(
+          seed.semesters.singleWhere((s) => s.id == termId).archived,
+          true,
+        );
+        expect(seed.courses.first.title, 'درس ویرایش‌شده در نسخهٔ قبلی');
+
+        final reloaded = CampusStore(storage: disk);
+        await reloaded.load();
+        expect(reloaded.semesters.length, 4);
+        expect(reloaded.courses.length, 6);
+        expect(reloaded.projects.length, 3);
       },
-    ];
-    legacy['assignments'] = [];
-    legacy['exams'] = [];
-    disk.value = jsonEncode(legacy);
-
-    await seed.load();
-    expect(seed.lastError, isNull);
-    expect(seed.profileName, 'پوریا امیرنیا');
-    expect(seed.activeCourses.length, 7);
-    expect(
-      seed.semesters.singleWhere((s) => s.id == 'fall-1405').archived,
-      true,
     );
-    expect(seed.courses.first.title, 'درس ویرایش‌شده در نسخهٔ قبلی');
-
-    final reloaded = CampusStore(storage: disk);
-    await reloaded.load();
-    expect(reloaded.semesters.length, 2);
-    expect(reloaded.courses.length, 8);
-  });
+  }
 
   test(
     'backup rejects PIN lengths unsupported by the four-digit lock',
@@ -104,7 +134,7 @@ void main() {
       expect(loaded.assignments.first.progress, 1);
       expect(loaded.exams.first.preparation, .85);
       expect(loaded.events.last.title, 'تمرین گروهی');
-      expect(loaded.activeCourses.fold(0, (sum, c) => sum + c.credits), 15);
+      expect(loaded.activeCourses.fold(0, (sum, c) => sum + c.credits), 18);
     },
   );
 
@@ -146,7 +176,7 @@ void main() {
       expect(store.profileName, 'پوریا امیرنیا');
       expect(disk.value, originalDisk);
       await expectLater(store.importJson('{'), throwsFormatException);
-      expect(store.activeCourses.length, 7);
+      expect(store.activeCourses.length, 5);
     },
   );
 
@@ -212,7 +242,7 @@ void main() {
       final store = CampusStore(storage: disk);
       await store.load();
       expect(store.lastError, isNotNull);
-      expect(store.activeCourses.length, 7);
+      expect(store.activeCourses.length, 5);
       expect(disk.value, 'broken JSON');
     },
   );

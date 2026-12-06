@@ -255,7 +255,7 @@ class ProfilePage extends StatelessWidget {
           ),
           const SizedBox(height: 20),
           Text(
-            context.tr('کمپس‌لایف • نسخه ۱.۲.۰', 'CampusLife • Version 1.2.0'),
+            context.tr('کمپس‌لایف • نسخه ۱.۳.۰', 'CampusLife • Version 1.3.0'),
             textAlign: TextAlign.center,
             style: Theme.of(context).textTheme.bodySmall,
           ),

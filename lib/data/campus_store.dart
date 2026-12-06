@@ -23,8 +23,8 @@ class CampusStore extends ChangeNotifier {
   static const _studentName = 'پوریا امیرنیا';
   String profileName = _studentName;
   final String studentId = '401170518';
-  String major = '';
-  double? gpa;
+  String major = designMajor;
+  double? gpa = designGpa;
   ThemeMode themeMode = ThemeMode.light;
   bool onboarded = false, pinEnabled = false, biometricEnabled = false;
   bool deviceRemindersEnabled = false;
@@ -129,8 +129,8 @@ class CampusStore extends ChangeNotifier {
   Future<void> reset() async {
     _seed();
     profileName = _studentName;
-    major = '';
-    gpa = null;
+    major = designMajor;
+    gpa = designGpa;
     themeMode = ThemeMode.light;
     onboarded = false;
     pinEnabled = false;
@@ -179,17 +179,17 @@ class CampusStore extends ChangeNotifier {
 
   void _seed() {
     courses = initialCourses();
-    semesters = [initialSemester(courses)];
-    assignments = [initialAssignment()];
+    semesters = initialSemesters(courses);
+    assignments = initialAssignments();
     exams = initialExams();
-    projects = [];
+    projects = initialProjects();
     events = [];
   }
 
   bool _upgradeInitialTerm() {
     final previous = activeSemester;
     if (previous == null ||
-        previous.id != 'fall-1405' ||
+        !const {'fall-1405', 'fall-1405-registered'}.contains(previous.id) ||
         semesters.any((semester) => semester.id == initialTermId)) {
       return false;
     }
@@ -201,16 +201,25 @@ class CampusStore extends ChangeNotifier {
       ..credits = courses
           .where((course) => course.semesterId == previous.id)
           .fold(0, (total, course) => total + course.credits);
-    final registeredCourses = initialCourses();
-    semesters.add(initialSemester(registeredCourses));
-    courses.addAll(registeredCourses);
-    assignments.add(initialAssignment());
+    final designCourses = initialCourses();
+    final existingSemesterIds = semesters
+        .map((semester) => semester.id)
+        .toSet();
+    semesters.addAll(
+      initialSemesters(designCourses)
+          .where((semester) => !existingSemesterIds.contains(semester.id)),
+    );
+    courses.addAll(designCourses);
+    assignments.addAll(initialAssignments());
     exams.addAll(initialExams());
+    projects.addAll(initialProjects());
 
     if (profileName == 'حسین احمدی') {
       profileName = _studentName;
-      if (major == 'مهندسی کامپیوتر') major = '';
-      if (gpa == 18.45) gpa = null;
+    }
+    if (profileName == _studentName) {
+      if (major.isEmpty) major = designMajor;
+      gpa ??= designGpa;
     }
     return true;
   }

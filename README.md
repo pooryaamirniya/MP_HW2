@@ -2,11 +2,11 @@
 
 <h1 dir="rtl">تمرین دوم برنامه‌سازی موبایل | <span dir="ltr">CampusLife</span></h1>
 
-<p dir="rtl"><strong>پوریا امیرنیا</strong> · شمارهٔ دانشجویی <span dir="ltr"><code>401170518</code></span> · نسخهٔ <span dir="ltr"><code>1.2.0</code></span></p>
+<p dir="rtl"><strong>پوریا امیرنیا</strong> · شمارهٔ دانشجویی <span dir="ltr"><code>401170518</code></span> · نسخهٔ <span dir="ltr"><code>1.3.0</code></span></p>
 
-<p dir="rtl">کمپس‌لایف برنامه‌ای آفلاین برای مدیریت درس‌ها، جلسه‌های هفتگی، تمرین‌ها، پروژه‌ها، آزمون‌ها و رویدادهای دانشگاهی است. نیم‌سال اول ۱۴۰۵ با ۷ درس، ۱۵ واحد و ۶ آزمون از برنامهٔ ثبت‌نام شروع می‌شود. تغییرات کاربر روی دستگاه ذخیره می‌شوند.</p>
+<p dir="rtl">با سلام به تیم تصحیح. برای تمرین دوم، رابط آفلاین کمپس‌لایف را با فلاتر پیاده‌سازی کردم. برنامه با داده‌های نمایشی طرح Figcraft شروع می‌شود، از جمله پنج درس و ۱۸ واحد، تمرین AVL و میان‌ترم سیستم‌های عامل. نام پروفایل را پوریا امیرنیا گذاشتم و تغییرات کاربر روی دستگاه ذخیره می‌شوند.</p>
 
-<p dir="rtl"><a href="https://github.com/pooryaamirniya/MP_HW2/releases/download/v1.2.0/CampusLife-401170518.apk">دانلود مستقیم فایل نصب</a> · <a href="https://github.com/pooryaamirniya/MP_HW2/releases/tag/v1.2.0">صفحهٔ انتشار</a> · <a href="docs/CampusLife-Report.pdf">گزارش و مسیر ارائه</a></p>
+<p dir="rtl"><a href="https://github.com/pooryaamirniya/MP_HW2/releases/download/v1.3.0/CampusLife-401170518.apk">دانلود مستقیم فایل نصب</a> · <a href="https://github.com/pooryaamirniya/MP_HW2/releases/tag/v1.3.0">صفحهٔ انتشار</a> · <a href="docs/CampusLife-Report.md">گزارش و مسیر ارائه</a></p>
 
 <h2 dir="rtl">امکانات برنامه</h2>
 
@@ -41,6 +41,6 @@ flutter build apk --release
 
 <h2 dir="rtl">مستندات و منابع</h2>
 
-<p dir="rtl">ساختار کد، دلیل تفاوت‌های اجرایی با طرح و سناریوی ارائه در گزارش آمده‌اند. <a href="docs/CampusLife-Report.pdf">گزارش تحویل</a> · <a href="docs/ATTRIBUTION.md">منابع طراحی و دارایی‌ها</a> · <a href="https://github.com/sahrif-mp-ir/14051-HW2">مخزن صورت تمرین</a></p>
+<p dir="rtl">در گزارش، ساختار کد، دلیل تفاوت‌های اجرایی با طرح و سناریوی ارائه را توضیح داده‌ام. <a href="docs/CampusLife-Report.md">گزارش تحویل</a> · <a href="docs/ATTRIBUTION.md">منابع طراحی و دارایی‌ها</a> · <a href="https://github.com/sahrif-mp-ir/14051-HW2">مخزن صورت تمرین</a></p>
 
 </div>
